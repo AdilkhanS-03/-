@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Турнир знатоков: Механическая работа</title>
+<style>
+  :root{
+    --paper:#0e1a2b;
+    --paper-line:#1c3050;
+    --ink:#eaf1ff;
+    --accent:#ff7a3d;
+    --accent2:#ffd23d;
+    --good:#3ddc97;
+    --bad:#ff4d6d;
+    --panel:#142440;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      linear-gradient(var(--paper-line) 1px, transparent 1px) 0 0/100% 28px,
+      linear-gradient(90deg, var(--paper-line) 1px, transparent 1px) 0 0/28px 100%,
+      var(--paper);
+    font-family: 'Courier New', monospace;
+    color:var(--ink);
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    padding:24px 12px;
+    overflow-x:hidden;
+  }
+  .stage{ width:100%; max-width:480px; position:relative; }
+  h1,h2,h3{ font-family: Georgia, 'Times New Roman', serif; font-weight:700; margin:0; letter-spacing:0.5px; }
+  .eyebrow{ font-size:11px; text-transform:uppercase; letter-spacing:2px; color:var(--accent); margin-bottom:6px; display:block; }
+  .panel{ background:var(--panel); border:1px solid var(--paper-line); border-radius:6px; padding:20px; position:relative; }
+  .btn{ border:none; cursor:pointer; font-family:'Courier New', monospace; font-weight:700; border-radius:4px; transition: transform .08s ease, background .15s ease; }
+  .btn:active{ transform: scale(0.96); }
+  .btn-primary{ background:var(--accent); color:#1a0d05; padding:12px 20px; font-size:14px; }
+  .btn-primary:hover{ background:#ff8d57; }
+  .btn-primary:disabled{ opacity:.5; cursor:not-allowed; }
+
+  .progress-track{ display:flex; gap:4px; margin-bottom:16px; }
+  .progress-seg{ flex:1; height:6px; border-radius:3px; background:var(--paper-line); position:relative; overflow:hidden; }
+  .progress-seg.done{ background:var(--good); }
+  .progress-seg.current::after{
+    content:''; position:absolute; inset:0; background:var(--accent);
+    animation:pulse 1s ease-in-out infinite;
+  }
+  @keyframes pulse{ 0%,100%{opacity:.5;} 50%{opacity:1;} }
+
+  .ring-wrap{ position:relative; width:64px; height:64px; }
+  .ring-wrap svg{ transform:rotate(-90deg); }
+  .ring-bg{ fill:none; stroke:var(--paper-line); stroke-width:6; }
+  .ring-fg{ fill:none; stroke:var(--accent); stroke-width:6; stroke-linecap:round; transition: stroke-dashoffset 1s linear, stroke .3s; }
+  .ring-label{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:700; }
+
+  .force-scene{
+    background:#0a1422; border:1px dashed var(--paper-line); border-radius:6px;
+    height:120px; display:flex; align-items:center; justify-content:center;
+    font-size:42px; position:relative; overflow:hidden; margin:14px 0;
+  }
+  .scene-cap{ position:absolute; bottom:6px; left:0; right:0; text-align:center; font-size:10px; color:#8aa0c4; }
+  .arrow{ position:absolute; font-size:20px; color:var(--accent2); font-weight:bold; }
+  @keyframes slideRight{ from{transform:translateX(-36px);} to{transform:translateX(36px);} }
+  @keyframes slideUp{ from{transform:translateY(20px);} to{transform:translateY(-26px);} }
+  @keyframes shake{ 0%,100%{transform:translateX(0);} 25%{transform:translateX(-3px);} 75%{transform:translateX(3px);} }
+  @keyframes spin{ from{transform:rotate(0deg);} to{transform:rotate(360deg);} }
+  @keyframes bob{ 0%,100%{transform:translateY(0);} 50%{transform:translateY(-6px);} }
+  .anim-slideRight{ animation: slideRight 1.1s ease-in-out infinite alternate; }
+  .anim-slideUp{ animation: slideUp 1.2s ease-in-out infinite alternate; }
+  .anim-shake{ animation: shake .35s ease-in-out infinite; }
+  .anim-spin{ display:inline-block; animation: spin 2s linear infinite; }
+  .anim-bob{ animation: bob 1.4s ease-in-out infinite; }
+
+  input[type=number], input[type=text]{
+    width:100%; background:#0a1422; border:1px solid var(--paper-line); color:var(--ink);
+    padding:10px; border-radius:4px; font-family:'Courier New', monospace; font-size:14px;
+  }
+  input:focus{ outline:1px solid var(--accent); }
+
+  .choice-btn{
+    display:block; width:100%; text-align:left; background:#0a1422; border:1px solid var(--paper-line);
+    color:var(--ink); padding:10px 12px; margin-bottom:8px; border-radius:4px;
+    font-family:'Courier New', monospace; font-size:13px; cursor:pointer;
+  }
+  .choice-btn:hover{ border-color:var(--accent); }
+  .choice-btn.correct{ background:rgba(61,220,151,0.15); border-color:var(--good); }
+  .choice-btn.wrong{ background:rgba(255,77,109,0.15); border-color:var(--bad); }
+
+  .feedback{ font-size:13px; font-weight:700; margin-top:6px; min-height:18px; }
+  .feedback.good{ color:var(--good); }
+  .feedback.bad{ color:var(--bad); }
+
+  .hud{ display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+  .score-tag{ font-size:22px; font-weight:700; color:var(--accent); font-family:Georgia, serif; }
+  .score-label{ font-size:10px; color:#8aa0c4; text-transform:uppercase; letter-spacing:1px; }
+
+  .streak-badge{
+    display:inline-block; background:var(--accent2); color:#1a0d05; font-size:11px; font-weight:700;
+    padding:2px 8px; border-radius:10px; margin-left:6px; vertical-align:middle;
+    animation: pop .3s ease;
+  }
+  @keyframes pop{ from{ transform:scale(0); } to{ transform:scale(1); } }
+
+  .hidden{ display:none !important; }
+
+  table.board{ width:100%; border-collapse:collapse; font-size:13px; }
+  table.board td, table.board th{ padding:8px 6px; border-bottom:1px solid var(--paper-line); text-align:left; }
+  table.board th{ color:#8aa0c4; font-size:11px; text-transform:uppercase; }
+  table.board tr.me{ color:var(--accent); font-weight:700; }
+
+  .formula{ font-family: Georgia, serif; font-style:italic; font-size:18px; color:var(--accent); }
+
+  .difficulty-tag{
+    display:inline-block; font-size:9px; text-transform:uppercase; letter-spacing:1px;
+    padding:2px 6px; border-radius:3px; margin-left:6px;
+  }
+  .diff-easy{ background:rgba(61,220,151,.2); color:var(--good); }
+  .diff-medium{ background:rgba(255,210,61,.2); color:var(--accent2); }
+  .diff-hard{ background:rgba(255,77,109,.2); color:var(--bad); }
+
+  /* confetti */
+  .confetti-piece{
+    position:fixed; top:-20px; width:8px; height:14px; opacity:.9; z-index:50;
+    animation: fall linear forwards;
+  }
+  @keyframes fall{ to{ transform: translateY(110vh) rotate(540deg); opacity:0; } }
+
+  .medal{ font-size:54px; }
+</style>
+</head>
+<body>
+<div class="stage">
+
+  <div style="margin-bottom:14px;">
+    <span class="eyebrow">Турнир знатоков · Физика</span>
+    <h1 style="font-size:22px;">Механическая работа</h1>
+    <p style="font-size:12px; color:#8aa0c4; margin-top:4px;">8 задач · 4 минуты на весь турнир · <span class="formula">A = F·s</span></p>
+  </div>
+
+  <!-- START -->
+  <div id="screenStart" class="panel">
+    <h2 style="font-size:16px; margin-bottom:10px;">Готов к турниру?</h2>
+    <p style="font-size:13px; color:#c7d4ec; line-height:1.5; margin-bottom:10px;">
+      У тебя есть <strong style="color:var(--accent)">4 минуты</strong> на все 8 задач — они становятся сложнее по ходу игры. Отвечай быстро и точно: за скорость — бонус, за серию подряд верных ответов — комбо-множитель.
+    </p>
+    <ul style="font-size:12px; color:#8aa0c4; line-height:1.7; padding-left:18px; margin-bottom:14px;">
+      <li><span style="color:var(--good)">Лёгкие</span> задачи: прямой расчёт A = F·s</li>
+      <li><span style="color:var(--accent2)">Средние</span>: найти F или s по известной работе</li>
+      <li><span style="color:var(--bad)">Сложные</span>: ловушки, единицы измерения, составные ситуации</li>
+    </ul>
+    <label style="font-size:11px; color:#8aa0c4; text-transform:uppercase; letter-spacing:1px;">Твоё имя</label>
+    <input type="text" id="playerName" placeholder="Например: Алия" style="margin:6px 0 14px;">
+    <button class="btn btn-primary" style="width:100%;" onclick="startGame()">Начать турнир ▶</button>
+  </div>
+
+  <!-- GAME -->
+  <div id="screenGame" class="hidden panel">
+    <div class="hud">
+      <div>
+        <div class="score-label">Счёт</div>
+        <div class="score-tag" id="scoreDisplay">0<span id="streakBadgeWrap"></span></div>
+      </div>
+      <div class="ring-wrap">
+        <svg width="64" height="64">
+          <circle class="ring-bg" cx="32" cy="32" r="26"></circle>
+          <circle class="ring-fg" id="timerRing" cx="32" cy="32" r="26" stroke-dasharray="163.36" stroke-dashoffset="0"></circle>
+        </svg>
+        <div class="ring-label" id="timerLabel">4:00</div>
+      </div>
+    </div>
+
+    <div class="progress-track" id="progressTrack"></div>
+    <div id="levelContent"></div>
+  </div>
+
+  <!-- RESULT -->
+  <div id="screenResult" class="hidden panel" style="text-align:center;">
+    <div class="medal" id="resultMedal">🏅</div>
+    <h2 style="font-size:18px; margin-bottom:4px;" id="resultTitle">Турнир окончен!</h2>
+    <p style="font-size:13px; color:#8aa0c4; margin-bottom:16px;" id="resultSub"></p>
+
+    <div style="display:flex; gap:8px; justify-content:center; margin-bottom:10px;">
+      <div class="panel" style="flex:1; padding:12px;">
+        <div class="score-label">Итог</div>
+        <div class="score-tag" id="finalScore">0</div>
+      </div>
+      <div class="panel" style="flex:1; padding:12px;">
+        <div class="score-label">Точность</div>
+        <div class="score-tag" id="finalAccuracy" style="color:var(--good);">0%</div>
+      </div>
+      <div class="panel" style="flex:1; padding:12px;">
+        <div class="score-label">Лучшая серия</div>
+        <div class="score-tag" id="finalStreak" style="color:var(--accent2);">0</div>
+      </div>
+    </div>
+
+    <h3 style="font-size:13px; text-transform:uppercase; letter-spacing:1px; color:#8aa0c4; text-align:left; margin-bottom:8px;">Таблица лидеров</h3>
+    <table class="board">
+      <thead><tr><th>#</th><th>Имя</th><th>Очки</th></tr></thead>
+      <tbody id="leaderboardBody"></tbody>
+    </table>
+
+    <button class="btn btn-primary" style="width:100%; margin-top:18px;" onclick="resetGame()">Сыграть снова ↻</button>
+  </div>
+
+</div>
+
+<script>
+/* ---------- GAME DATA (8 levels, increasing difficulty) ---------- */
+const LEVELS = [
+  {
+    diff:"easy", scene:"📦", anim:"anim-slideRight",
+    caption:"Тележку толкают вперёд",
+    prompt:"Сила толчка F = 40 Н, тележка проехала s = 3 м. Чему равна работа?",
+    type:"input", answer:120, unit:"Дж",
+    explain:"A = F·s = 40 × 3 = 120 Дж"
+  },
+  {
+    diff:"easy", scene:"🏋️", anim:"anim-shake",
+    caption:"Атлет держит штангу неподвижно",
+    prompt:"Атлет держит штангу весом 200 Н над головой 10 секунд, не двигаясь. Какова механическая работа?",
+    type:"choice", choices:["2000 Дж","200 Дж","0 Дж","20 Дж"], correctIndex:2,
+    explain:"Перемещения нет (s = 0), значит A = F·0 = 0 Дж — даже если устал!"
+  },
+  {
+    diff:"medium", scene:"🏗️", anim:"anim-slideUp",
+    caption:"Кран поднимает груз",
+    prompt:"Кран совершил работу 600 Дж, поднимая груз с силой 150 Н. На какую высоту поднялся груз?",
+    type:"input", answer:4, unit:"м",
+    explain:"s = A / F = 600 / 150 = 4 м"
+  },
+  {
+    diff:"medium", scene:"🚲", anim:"anim-slideRight",
+    caption:"Велосипедист едет по дороге",
+    prompt:"Велосипедист преодолел 50 м, совершив работу 3000 Дж. Какую силу он прикладывал?",
+    type:"input", answer:60, unit:"Н",
+    explain:"F = A / s = 3000 / 50 = 60 Н"
+  },
+  {
+    diff:"medium", scene:"🛢️", anim:"anim-shake",
+    caption:"Рабочий толкает бочку, но она застряла",
+    prompt:"Рабочий прикладывает силу 80 Н к бочке, но она не сдвигается с места. Чему равна совершённая работа?",
+    type:"choice", choices:["80 Дж","0 Дж","Зависит от времени","8 Дж"], correctIndex:1,
+    explain:"Нет перемещения — нет работы, сколько бы рабочий ни старался."
+  },
+  {
+    diff:"hard", scene:"🚜", anim:"anim-slideRight",
+    caption:"Трактор тянет плуг по полю",
+    prompt:"Трактор тянет плуг с силой 2 кН на расстояние 150 м. Чему равна работа в килоджоулях (кДж)?",
+    type:"input", answer:300, unit:"кДж",
+    explain:"2 кН = 2000 Н. A = 2000 × 150 = 300 000 Дж = 300 кДж"
+  },
+  {
+    diff:"hard", scene:"🧗", anim:"anim-bob",
+    caption:"Альпинист поднимается по скале",
+    prompt:"Альпинист массой 70 кг поднялся на высоту 20 м. Считая g = 10 Н/кг, какую работу против силы тяжести он совершил?",
+    type:"input", answer:14000, unit:"Дж",
+    explain:"F = m·g = 70 × 10 = 700 Н. A = F·s = 700 × 20 = 14 000 Дж"
+  },
+  {
+    diff:"hard", scene:"🛞", anim:"anim-spin",
+    caption:"Колесо крутится на месте (буксует)",
+    prompt:"Машина буксует: колёса вращаются с силой трения 500 Н, но автомобиль остаётся на месте (s = 0). Какая работа совершена над дорогой?",
+    type:"choice", choices:["500 Дж","Невозможно определить","0 Дж","Зависит от скорости вращения"], correctIndex:2,
+    explain:"Хотя колёса вращаются, кузов не перемещается (s = 0) — работа равна нулю."
+  }
+];
+
+const TOTAL_TIME = 240; // 4 minutes
+const RING_CIRC = 163.36;
+
+let state = {
+  name:"", levelIndex:0, score:0, correctCount:0, timeLeft:TOTAL_TIME,
+  timerInterval:null, answeredCurrent:false, levelStartTime:0,
+  streak:0, bestStreak:0
+};
+
+let leaderboard = [
+  { name:"Әсем", score:1380 },
+  { name:"Нұрлан", score:1190 },
+  { name:"Дана", score:1020 }
+];
+
+function startGame(){
+  const nameInput = document.getElementById('playerName').value.trim();
+  state.name = nameInput || "Игрок";
+  state.levelIndex = 0; state.score = 0; state.correctCount = 0;
+  state.timeLeft = TOTAL_TIME; state.streak = 0; state.bestStreak = 0;
+
+  document.getElementById('screenStart').classList.add('hidden');
+  document.getElementById('screenGame').classList.remove('hidden');
+
+  buildProgressTrack();
+  startTimer();
+  renderLevel();
+}
+
+function buildProgressTrack(){
+  const track = document.getElementById('progressTrack');
+  track.innerHTML = "";
+  LEVELS.forEach((_, i) => {
+    const seg = document.createElement('div');
+    seg.className = 'progress-seg';
+    seg.id = 'seg' + i;
+    track.appendChild(seg);
+  });
+}
+
+function updateProgressTrack(){
+  LEVELS.forEach((_, i) => {
+    const seg = document.getElementById('seg' + i);
+    seg.classList.remove('done','current');
+    if (i < state.levelIndex) seg.classList.add('done');
+    else if (i === state.levelIndex) seg.classList.add('current');
+  });
+}
+
+function startTimer(){
+  updateTimerDisplay();
+  state.timerInterval = setInterval(() => {
+    state.timeLeft--;
+    updateTimerDisplay();
+    if (state.timeLeft <= 0){
+      clearInterval(state.timerInterval);
+      state.timeLeft = 0;
+      updateTimerDisplay();
+      endGame(true);
+    }
+  }, 1000);
+}
+
+function updateTimerDisplay(){
+  const m = Math.floor(state.timeLeft / 60);
+  const s = state.timeLeft % 60;
+  document.getElementById('timerLabel').textContent = m + ":" + String(s).padStart(2,'0');
+  const ratio = state.timeLeft / TOTAL_TIME;
+  const offset = RING_CIRC * (1 - ratio);
+  const ring = document.getElementById('timerRing');
+  ring.style.strokeDashoffset = offset;
+  ring.style.stroke = state.timeLeft <= 30 ? 'var(--bad)' : 'var(--accent)';
+}
+
+function diffLabel(d){
+  if (d === "easy") return '<span class="difficulty-tag diff-easy">лёгкая</span>';
+  if (d === "medium") return '<span class="difficulty-tag diff-medium">средняя</span>';
+  return '<span class="difficulty-tag diff-hard">сложная</span>';
+}
+
+function renderLevel(){
+  state.answeredCurrent = false;
+  state.levelStartTime = state.timeLeft;
+  updateProgressTrack();
+  refreshScoreHud();
+
+  const lvl = LEVELS[state.levelIndex];
+  const content = document.getElementById('levelContent');
+
+  let inner = `
+    <div style="font-size:11px; color:#8aa0c4; margin-bottom:4px;">
+      Задача ${state.levelIndex+1} из ${LEVELS.length} ${diffLabel(lvl.diff)}
+    </div>
+    <div class="force-scene"><span class="${lvl.anim}">${lvl.scene}</span>
+      <div class="scene-cap">${lvl.caption}</div>
+    </div>
+    <p style="font-size:13px; color:#eaf1ff; line-height:1.5; margin-bottom:12px;">${lvl.prompt}</p>
+  `;
+
+  if (lvl.type === "input"){
+    inner += `
+      <input type="number" id="answerInput" placeholder="Введите число (${lvl.unit})" autocomplete="off">
+      <button class="btn btn-primary" style="width:100%; margin-top:10px;" onclick="submitInput()">Ответить</button>
+    `;
+  } else {
+    inner += `<div id="choicesWrap">`;
+    lvl.choices.forEach((c, i) => {
+      inner += `<button class="choice-btn" id="choice${i}" onclick="submitChoice(${i})">${c}</button>`;
+    });
+    inner += `</div>`;
+  }
+
+  inner += `<p class="feedback" id="feedback"></p>`;
+  content.innerHTML = inner;
+
+  if (lvl.type === "input"){
+    const inp = document.getElementById('answerInput');
+    inp.focus();
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') submitInput(); });
+  }
+}
+
+function refreshScoreHud(){
+  const wrap = document.getElementById('streakBadgeWrap');
+  document.getElementById('scoreDisplay').firstChild.textContent = state.score;
+  wrap.innerHTML = state.streak >= 2 ? `<span class="streak-badge">×${state.streak} combo</span>` : "";
+}
+
+function speedBonus(){
+  const elapsed = state.levelStartTime - state.timeLeft;
+  if (elapsed <= 5) return 50;
+  if (elapsed <= 10) return 30;
+  if (elapsed <= 15) return 15;
+  return 5;
+}
+
+function diffMultiplier(d){
+  return d === "hard" ? 1.5 : d === "medium" ? 1.2 : 1;
+}
+
+function awardCorrect(lvl){
+  state.streak++;
+  if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+  const base = 100 + speedBonus();
+  const comboMult = 1 + Math.min(state.streak - 1, 4) * 0.1; // up to +40%
+  const total = Math.round(base * diffMultiplier(lvl.diff) * comboMult);
+  state.score += total;
+  state.correctCount++;
+  return total;
+}
+
+function awardWrong(){
+  state.streak = 0;
+}
+
+function submitInput(){
+  if (state.answeredCurrent) return;
+  const lvl = LEVELS[state.levelIndex];
+  const inputEl = document.getElementById('answerInput');
+  const val = parseFloat(inputEl.value);
+  const fb = document.getElementById('feedback');
+  const correct = Math.abs(val - lvl.answer) < 0.001;
+  state.answeredCurrent = true;
+  inputEl.disabled = true;
+
+  if (correct){
+    const gained = awardCorrect(lvl);
+    fb.className = "feedback good";
+    fb.textContent = `Верно! +${gained} очков. ${lvl.explain}`;
+  } else {
+    awardWrong();
+    fb.className = "feedback bad";
+    fb.textContent = `Неверно. ${lvl.explain}`;
+  }
+  refreshScoreHud();
+  advanceSoon();
+}
+
+function submitChoice(i){
+  if (state.answeredCurrent) return;
+  const lvl = LEVELS[state.levelIndex];
+  state.answeredCurrent = true;
+  const fb = document.getElementById('feedback');
+
+  for (let j = 0; j < lvl.choices.length; j++){
+    document.getElementById('choice'+j).style.pointerEvents = 'none';
+  }
+
+  if (i === lvl.correctIndex){
+    document.getElementById('choice'+i).classList.add('correct');
+    const gained = awardCorrect(lvl);
+    fb.className = "feedback good";
+    fb.textContent = `Верно! +${gained} очков. ${lvl.explain}`;
+  } else {
+    document.getElementById('choice'+i).classList.add('wrong');
+    document.getElementById('choice'+lvl.correctIndex).classList.add('correct');
+    awardWrong();
+    fb.className = "feedback bad";
+    fb.textContent = `Неверно. ${lvl.explain}`;
+  }
+  refreshScoreHud();
+  advanceSoon();
+}
+
+function advanceSoon(){
+  setTimeout(() => {
+    state.levelIndex++;
+    if (state.levelIndex >= LEVELS.length){
+      endGame(false);
+    } else {
+      renderLevel();
+    }
+  }, 1500);
+}
+
+function launchConfetti(){
+  const colors = ['#ff7a3d','#ffd23d','#3ddc97','#eaf1ff'];
+  for (let i = 0; i < 36; i++){
+    const piece = document.createElement('div');
+    piece.className = 'confetti-piece';
+    piece.style.left = Math.random()*100 + 'vw';
+    piece.style.background = colors[Math.floor(Math.random()*colors.length)];
+    piece.style.animationDuration = (2 + Math.random()*1.5) + 's';
+    piece.style.animationDelay = (Math.random()*0.4) + 's';
+    document.body.appendChild(piece);
+    setTimeout(() => piece.remove(), 4000);
+  }
+}
+
+function endGame(timedOut){
+  clearInterval(state.timerInterval);
+  document.getElementById('screenGame').classList.add('hidden');
+  document.getElementById('screenResult').classList.remove('hidden');
+
+  const accuracy = Math.round((state.correctCount / LEVELS.length) * 100);
+  document.getElementById('finalScore').textContent = state.score;
+  document.getElementById('finalAccuracy').textContent = accuracy + "%";
+  document.getElementById('finalStreak').textContent = state.bestStreak;
+  document.getElementById('resultTitle').textContent = timedOut ? "Время вышло!" : "Турнир окончен!";
+  document.getElementById('resultSub').textContent = `${state.name}, решено верно: ${state.correctCount} из ${LEVELS.length}`;
+  document.getElementById('resultMedal').textContent = accuracy >= 85 ? "🏆" : accuracy >= 50 ? "🏅" : "🎯";
+
+  leaderboard.push({ name: state.name, score: state.score });
+  leaderboard.sort((a,b) => b.score - a.score);
+  leaderboard = leaderboard.slice(0, 8);
+
+  const body = document.getElementById('leaderboardBody');
+  body.innerHTML = "";
+  leaderboard.forEach((row, i) => {
+    const tr = document.createElement('tr');
+    if (row.name === state.name && row.score === state.score) tr.classList.add('me');
+    tr.innerHTML = `<td>${i+1}</td><td>${row.name}</td><td>${row.score}</td>`;
+    body.appendChild(tr);
+  });
+
+  if (accuracy >= 70) launchConfetti();
+}
+
+function resetGame(){
+  document.getElementById('screenResult').classList.add('hidden');
+  document.getElementById('screenStart').classList.remove('hidden');
+  document.getElementById('playerName').value = "";
+}
+</script>
+</body>
+</html>
